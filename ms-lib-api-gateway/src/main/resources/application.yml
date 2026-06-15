@@ -1,0 +1,60 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ms-lib-api-gateway
+  main:
+    web-application-type: reactive
+  config:
+    import: optional:configserver:http://localhost:8888
+  cloud:
+    gateway:
+      default-filters:
+        - SecureHeaders
+      routes:
+        - id: ms-cliente
+          uri: lb://ms-cliente
+          predicates:
+            - Path=/api/clientes/**
+        - id: ms-programacion
+          uri: lb://ms-programacion
+          predicates:
+            - Path=/api/programaciones/**
+        - id: ms-destino
+          uri: lb://ms-destino
+          predicates:
+            - Path=/api/destinos/**
+        - id: ms-reserva
+          uri: lb://ms-reserva
+          predicates:
+            - Path=/api/reservas/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+security:
+  jwt:
+    secret: "EstaClaveDebeTenerMasDe32CaracteresParaHS256!!"
+    expiration-minutes: 120
+  rate-limit:
+    capacity: 80
+    window-seconds: 60
+  gateway:
+    ip-whitelist:
+      enabled: false
+      allowed: []
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway

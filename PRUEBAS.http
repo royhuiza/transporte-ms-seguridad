@@ -1,0 +1,116 @@
+### Login ADMIN
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "admin123"
+}
+
+> {% client.global.set("token", response.body.accessToken); %}
+
+### Login OPERADOR
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{
+  "username": "operador",
+  "password": "operador123"
+}
+
+### Login CLIENTE
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{
+  "username": "cliente",
+  "password": "cliente123"
+}
+
+### Listar reservas por Gateway
+GET http://localhost:8080/api/reservas
+Authorization: Bearer {{token}}
+
+### Obtener reserva
+GET http://localhost:8080/api/reservas/R0000001
+Authorization: Bearer {{token}}
+
+### Crear reserva
+POST http://localhost:8080/api/reservas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nroReser": "R0000004",
+  "fechaReser": "2026-06-20",
+  "horaReser": "08:30:00",
+  "codCli": "C0004",
+  "idProg": 104,
+  "codDest": "D004"
+}
+
+### Actualizar reserva
+PUT http://localhost:8080/api/reservas/R0000004
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fechaReser": "2026-06-21",
+  "horaReser": "09:45:00",
+  "codCli": "C0004",
+  "idProg": 104,
+  "codDest": "D004"
+}
+
+### Buscar por cliente
+GET http://localhost:8080/api/reservas/cliente/C0004
+Authorization: Bearer {{token}}
+
+### Eliminar reserva
+DELETE http://localhost:8080/api/reservas/R0000004
+Authorization: Bearer {{token}}
+
+
+### Validar cliente referencial por Gateway
+GET http://localhost:8080/api/clientes/C0001/validar
+Authorization: Bearer {{token}}
+
+### Validar programacion referencial por Gateway
+GET http://localhost:8080/api/programaciones/101/validar
+Authorization: Bearer {{token}}
+
+### Validar destino referencial por Gateway
+GET http://localhost:8080/api/destinos/D001/validar
+Authorization: Bearer {{token}}
+
+### Obtener reserva con detalle llamando a ms-cliente, ms-programacion y ms-destino
+GET http://localhost:8080/api/reservas/R0000001/detalle
+Authorization: Bearer {{token}}
+
+### Crear reserva valida; ms-reserva llama automaticamente a los otros microservicios
+POST http://localhost:8080/api/reservas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nroReser": "R0000005",
+  "fechaReser": "2026-06-22",
+  "horaReser": "11:00:00",
+  "codCli": "C0004",
+  "idProg": 104,
+  "codDest": "D004"
+}
+
+### Crear reserva con cliente inexistente; debe responder error desde validacion Feign
+POST http://localhost:8080/api/reservas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nroReser": "R0000006",
+  "fechaReser": "2026-06-22",
+  "horaReser": "11:00:00",
+  "codCli": "C9999",
+  "idProg": 104,
+  "codDest": "D004"
+}

@@ -1,0 +1,137 @@
+services:
+  postgres-reserva:
+    image: postgres:16-alpine
+    container_name: postgres-reserva
+    environment:
+      POSTGRES_DB: db_reserva
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - reserva_data:/var/lib/postgresql/data
+    networks:
+      - transporte-net
+
+  ms-lib-config-server:
+    build:
+      context: .
+      dockerfile: ms-lib-config-server/Dockerfile
+    container_name: ms-lib-config-server
+    environment:
+      SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS: file:/config-repo
+    ports:
+      - "8888:8888"
+    volumes:
+      - ./config-repo:/config-repo
+    networks:
+      - transporte-net
+
+  ms-lib-registry-server:
+    build:
+      context: .
+      dockerfile: ms-lib-registry-server/Dockerfile
+    container_name: ms-lib-registry-server
+    environment:
+      SPRING_CONFIG_IMPORT: optional:configserver:http://ms-lib-config-server:8888
+    depends_on:
+      - ms-lib-config-server
+    ports:
+      - "8761:8761"
+    networks:
+      - transporte-net
+
+  ms-lib-api-gateway:
+    build:
+      context: .
+      dockerfile: ms-lib-api-gateway/Dockerfile
+    container_name: ms-lib-api-gateway
+    environment:
+      SPRING_CONFIG_IMPORT: optional:configserver:http://ms-lib-config-server:8888
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://ms-lib-registry-server:8761/eureka/
+    depends_on:
+      - ms-lib-config-server
+      - ms-lib-registry-server
+    ports:
+      - "8080:8080"
+    networks:
+      - transporte-net
+
+
+  ms-cliente:
+    build:
+      context: .
+      dockerfile: ms-cliente/Dockerfile
+    container_name: ms-cliente
+    environment:
+      SPRING_CONFIG_IMPORT: optional:configserver:http://ms-lib-config-server:8888
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://ms-lib-registry-server:8761/eureka/
+    depends_on:
+      - ms-lib-config-server
+      - ms-lib-registry-server
+    ports:
+      - "8081:8081"
+    networks:
+      - transporte-net
+
+  ms-programacion:
+    build:
+      context: .
+      dockerfile: ms-programacion/Dockerfile
+    container_name: ms-programacion
+    environment:
+      SPRING_CONFIG_IMPORT: optional:configserver:http://ms-lib-config-server:8888
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://ms-lib-registry-server:8761/eureka/
+    depends_on:
+      - ms-lib-config-server
+      - ms-lib-registry-server
+    ports:
+      - "8082:8082"
+    networks:
+      - transporte-net
+
+  ms-destino:
+    build:
+      context: .
+      dockerfile: ms-destino/Dockerfile
+    container_name: ms-destino
+    environment:
+      SPRING_CONFIG_IMPORT: optional:configserver:http://ms-lib-config-server:8888
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://ms-lib-registry-server:8761/eureka/
+    depends_on:
+      - ms-lib-config-server
+      - ms-lib-registry-server
+    ports:
+      - "8083:8083"
+    networks:
+      - transporte-net
+
+  ms-reserva:
+    build:
+      context: .
+      dockerfile: ms-reserva/Dockerfile
+    container_name: ms-reserva
+    environment:
+      SPRING_CONFIG_IMPORT: optional:configserver:http://ms-lib-config-server:8888
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://ms-lib-registry-server:8761/eureka/
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-reserva:5432/db_reserva
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+    depends_on:
+      - postgres-reserva
+      - ms-lib-config-server
+      - ms-lib-registry-server
+      - ms-cliente
+      - ms-programacion
+      - ms-destino
+    ports:
+      - "8084:8084"
+    networks:
+      - transporte-net
+
+volumes:
+  reserva_data:
+
+networks:
+  transporte-net:
+    driver: bridge
